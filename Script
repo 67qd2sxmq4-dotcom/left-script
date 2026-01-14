@@ -1,0 +1,157 @@
+-- LEFTS SCRIPT | Aimbot + ESP ONLY
+-- White / Red / Black | Mobile + PC
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+
+local player = Players.LocalPlayer
+
+--------------------------------------------------
+-- UI
+--------------------------------------------------
+
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "LEFTS_SCRIPT"
+gui.ResetOnSpawn = false
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 340, 0, 200)
+main.Position = UDim2.new(0.5, -170, 0.5, -100)
+main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+main.Active = true
+main.Draggable = true
+main.BorderSizePixel = 0
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,14)
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Color = Color3.fromRGB(200,0,0)
+stroke.Thickness = 2
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundTransparency = 1
+title.Text = "LEFTS SCRIPT"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 22
+title.TextColor3 = Color3.fromRGB(255,255,255)
+
+local function Button(text, y)
+    local b = Instance.new("TextButton", main)
+    b.Size = UDim2.new(0.9,0,0,38)
+    b.Position = UDim2.new(0.05,0,0,y)
+    b.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    b.Text = text .. " [OFF]"
+    b.TextColor3 = Color3.fromRGB(255,255,255)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.BorderSizePixel = 0
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,8)
+
+    local s = Instance.new("UIStroke", b)
+    s.Color = Color3.fromRGB(180,0,0)
+    s.Thickness = 1
+    return b
+end
+
+local aimbotBtn = Button("AIMBOT", 60)
+local espBtn = Button("ESP", 115)
+
+--------------------------------------------------
+-- TOGGLES
+--------------------------------------------------
+
+local toggles = {
+    Aimbot = false,
+    ESP = false
+}
+
+local function Update(btn, name)
+    btn.Text = name .. (toggles[name] and " [ON]" or " [OFF]")
+end
+
+aimbotBtn.MouseButton1Click:Connect(function()
+    toggles.Aimbot = not toggles.Aimbot
+    Update(aimbotBtn, "AIMBOT")
+end)
+
+espBtn.MouseButton1Click:Connect(function()
+    toggles.ESP = not toggles.ESP
+    Update(espBtn, "ESP")
+end)
+
+--------------------------------------------------
+-- ESP (Highlight - Legit)
+--------------------------------------------------
+
+local highlights = {}
+
+local function EnableESP()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            if not highlights[plr] then
+                local h = Instance.new("Highlight")
+                h.FillColor = Color3.fromRGB(255,0,0)
+                h.OutlineColor = Color3.fromRGB(255,255,255)
+                h.FillTransparency = 0.5
+                h.Parent = plr.Character
+                highlights[plr] = h
+            end
+        end
+    end
+end
+
+local function DisableESP()
+    for _, h in pairs(highlights) do
+        h:Destroy()
+    end
+    highlights = {}
+end
+
+--------------------------------------------------
+-- AIMBOT (Camera Assist - Legit)
+--------------------------------------------------
+
+local function GetClosestTarget()
+    local closest, dist = nil, math.huge
+    local mousePos = UIS:GetMouseLocation()
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("Head") then
+            local pos, onScreen = Camera:WorldToViewportPoint(plr.Character.Head.Position)
+            if onScreen then
+                local mag = (Vector2.new(pos.X, pos.Y) - mousePos).Magnitude
+                if mag < dist then
+                    dist = mag
+                    closest = plr.Character.Head
+                end
+            end
+        end
+    end
+    return closest
+end
+
+--------------------------------------------------
+-- MAIN LOOP
+--------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+    -- ESP
+    if toggles.ESP then
+        EnableESP()
+    else
+        DisableESP()
+    end
+
+    -- Aimbot
+    if toggles.Aimbot then
+        local target = GetClosestTarget()
+        if target then
+            Camera.CFrame = Camera.CFrame:Lerp(
+                CFrame.new(Camera.CFrame.Position, target.Position),
+                0.15
+            )
+        end
+    end
+end)
